@@ -9,6 +9,14 @@ All content lives in `projects.yml`. To add, remove or change a project, edit th
 push to `main`. The workflow builds and deploys the page automatically and refreshes the
 GitHub star counts once a day.
 
+Paper citation counts are not fetched here. The build reads them from the publications page's
+[`stats.json`](https://nx-ai.github.io/linktree/stats.json), which the
+[linktree](https://github.com/NX-AI/linktree) refreshes monthly from Semantic Scholar with all
+versions of a paper combined. A project shows the count of the first arXiv link of type `paper`
+in its `links`, from 5 citations up. That paper must also be listed on the linktree to get a
+count. Projects that share a paper show the same count, and the statistics total counts each
+paper once.
+
 Before adding a project, make sure its repository has a description, a LICENSE file and
 topics. The build fails on placeholder licences such as `[LICENSE TBC]`, so unfinished
 entries cannot be published by accident.

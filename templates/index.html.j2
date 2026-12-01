@@ -185,6 +185,7 @@
   <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></g></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path fill="currentColor" d="M4.6 18.6c-1-1.1-1.6-2.3-1.6-4.3 0-3.5 2.5-6.6 6-8.2l.9 1.4c-3.3 1.8-4 4.1-4.2 5.6.5-.3 1.2-.4 1.9-.3 1.8.2 3.2 1.7 3.2 3.5a3.5 3.5 0 0 1-3.5 3.5c-1.1 0-2.1-.5-2.7-1.2zm10 0c-1-1.1-1.6-2.3-1.6-4.3 0-3.5 2.5-6.6 6-8.2l.9 1.4c-3.3 1.8-4 4.1-4.2 5.6.5-.3 1.2-.4 1.9-.3 1.8.2 3.2 1.7 3.2 3.5a3.5 3.5 0 0 1-3.5 3.5c-1.1 0-2.1-.5-2.7-1.2z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
   <symbol id="i-scale" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="M2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z"/><path d="M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z"/></g></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
@@ -282,10 +283,13 @@
               <h4>{{ p.name }}</h4>
               <span class="repo">{{ p.repo }}</span>
             </div>
-            {%- if p.stars or p.downloads or p.hf_downloads %}
+            {%- if p.stars or p.citations or p.downloads or p.hf_downloads %}
             <div class="stats">
               {%- if p.stars %}
               <span class="stars"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>{{ p.stars }}<span class="sr-only"> GitHub stars</span></span>
+              {%- endif %}
+              {%- if p.citations %}
+              <span class="stars" title="Citations of the paper on Semantic Scholar, all versions combined"><svg class="icon" aria-hidden="true"><use href="#i-quote"/></svg>{{ p.citations }}<span class="sr-only"> paper citations</span></span>
               {%- endif %}
               {%- if p.downloads %}
               <span class="stars" title="PyPI downloads, all time"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>{{ p.downloads }}<span class="src" aria-hidden="true">PyPI</span><span class="sr-only"> PyPI downloads, all time</span></span>
@@ -329,6 +333,9 @@
       {%- if star_total %}
       <div class="tile"><span class="tile-value">{{ star_total }}</span><span class="tile-label">GitHub stars across {{ total }} repositories</span></div>
       {%- endif %}
+      {%- if citation_total %}
+      <div class="tile"><span class="tile-value">{{ citation_total }}</span><span class="tile-label">Citations of {{ cited_papers }} project papers</span><span class="tile-note">Semantic Scholar, each paper counted once</span></div>
+      {%- endif %}
       {%- if download_total %}
       <div class="tile"><span class="tile-value">{{ download_total }}</span><span class="tile-label">PyPI downloads, all time</span><span class="tile-note">{{ download_recent or "0" }} in the last 30 days</span></div>
       {%- endif %}
@@ -358,15 +365,16 @@
 
     <div class="stats-table-card">
       <table>
-        <caption class="sr-only">Stars and all-time downloads per project, with downloads in the last 30 days below each total</caption>
+        <caption class="sr-only">Stars, paper citations and all-time downloads per project, with downloads in the last 30 days below each total</caption>
         <thead>
-          <tr><th scope="col">Project</th><th scope="col">GitHub stars</th><th scope="col">PyPI downloads</th><th scope="col">Hugging Face downloads</th></tr>
+          <tr><th scope="col">Project</th><th scope="col">GitHub stars</th><th scope="col">Paper citations</th><th scope="col">PyPI downloads</th><th scope="col">Hugging Face downloads</th></tr>
         </thead>
         <tbody>
           {%- for p in stat_rows %}
           <tr>
             <td>{{ p.name }}<span class="repo">{{ p.repo }}</span></td>
             <td>{{ p.stars or "0" }}</td>
+            <td>{% if p.citations %}{{ p.citations }}{% else %}<span class="na">–</span>{% endif %}</td>
             <td>{% if p.downloads %}{{ p.downloads }}<span class="sub">{{ p.downloads_recent or "0" }} last 30 days</span>{% else %}<span class="na">–</span>{% endif %}</td>
             <td>{% if p.has_hf %}{{ p.hf_downloads_all }}<span class="sub">{{ p.hf_downloads_recent }} last 30 days</span>{% else %}<span class="na">–</span>{% endif %}</td>
           </tr>
