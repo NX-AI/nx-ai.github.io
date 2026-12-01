@@ -62,8 +62,8 @@ HF_ORG = "NX-AI"
 HF_MODEL = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 LINKTREE_STATS = "https://nx-ai.github.io/linktree/stats.json"
 ARXIV_ID = re.compile(r"arxiv\.org/(?:abs|pdf|html)/(\d{4}\.\d{4,5})")
-# Citation counts below this are not shown (same threshold as the publications page).
-MIN_CITATIONS = 5
+# Citation counts below this are not shown (same threshold as the publications page): any citation shows.
+MIN_CITATIONS = 1
 # Categorical colour slots defined in the template (--s1 ... --s8).
 COLOR_SLOTS = 8
 
