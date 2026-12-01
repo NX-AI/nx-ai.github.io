@@ -14,6 +14,11 @@ queried with its public read-only "play" user. No key or account is needed.
 Hugging Face model downloads (all time and last 30 days) for the models listed under
 "hf_models" come from the public Hugging Face API. No key is needed.
 
+Paper citation counts are read from the publications page's stats.json (LINKTREE_STATS), which
+refreshes them monthly from Semantic Scholar with every version of a paper combined. A project
+shows the count of the first arXiv paper among its links. Reading them from there keeps both
+pages on the same numbers and keeps this build off the rate-limited Semantic Scholar API.
+
 If a source is unreachable, the page is still built, without those numbers.
 """
 
@@ -55,6 +60,10 @@ CLICKHOUSE_URL = "https://sql-clickhouse.clickhouse.com/?user=play"
 # Models of this Hugging Face organisation that no project lists are reported as a warning.
 HF_ORG = "NX-AI"
 HF_MODEL = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+LINKTREE_STATS = "https://nx-ai.github.io/linktree/stats.json"
+ARXIV_ID = re.compile(r"arxiv\.org/(?:abs|pdf|html)/(\d{4}\.\d{4,5})")
+# Citation counts below this are not shown (same threshold as the publications page).
+MIN_CITATIONS = 5
 # Categorical colour slots defined in the template (--s1 ... --s8).
 COLOR_SLOTS = 8
 
@@ -108,6 +117,28 @@ def validate(data: dict) -> None:
 
     if errors:
         raise ConfigError("projects.yml has problems:\n  - " + "\n  - ".join(errors))
+
+
+def fetch_citations() -> dict[str, int] | None:
+    """Citation counts per arXiv ID from the publications page, or None if unavailable."""
+    try:
+        request = urllib.request.Request(LINKTREE_STATS, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            citations = json.load(response).get("citations")
+        if not isinstance(citations, dict):
+            raise ValueError("no citations in stats.json")
+        return {str(k): int(v) for k, v in citations.items()}
+    except (urllib.error.URLError, OSError, ValueError, TypeError) as exc:
+        print(f"warning: no citation counts from {LINKTREE_STATS}: {exc}", file=sys.stderr)
+        return None
+
+
+def paper_id(project: dict) -> str | None:
+    """arXiv ID of the project's paper: the first paper link that points to arXiv."""
+    for link in project["links"]:
+        if link["type"] == "paper" and (m := ARXIV_ID.search(link["url"])):
+            return m.group(1)
+    return None
 
 
 def github_get(url: str, token: str | None):
@@ -331,6 +362,19 @@ def main() -> int:
     if listed:
         warn_unlisted_models(listed)
 
+    citations = fetch_citations()
+    citations_ok = citations is not None
+    cited: dict[str, int] = {}
+    for p in projects:
+        pid = paper_id(p)
+        count = (citations or {}).get(pid, 0) if pid else 0
+        p["citation_count"] = count
+        p["citations"] = f"{count:,}" if count >= MIN_CITATIONS else ""
+        if pid and count:
+            cited[pid] = count
+    # Projects can share a paper (xLSTM and xLSTM JAX), so the total counts each paper once.
+    citation_total = sum(cited.values())
+
     charts = {}
     if (c := download_chart(projects, by_week, today)) is not None:
         charts["downloads"] = c
@@ -339,13 +383,15 @@ def main() -> int:
     for d in data["documentation"]:
         d["display_url"] = display_url(d["url"])
 
-    checks = (("star counts", stars_ok), ("PyPI download counts", downloads_ok), ("Hugging Face download counts", hf_ok))
+    checks = (("star counts", stars_ok), ("PyPI download counts", downloads_ok), ("Hugging Face download counts", hf_ok), ("citation counts", citations_ok))
     missing = [label for label, ok in checks if not ok]
     sources = "Stars from the GitHub API"
     if packages:
         sources += ", PyPI downloads from the public ClickHouse PyPI dataset"
     if listed:
         sources += ", model downloads from the Hugging Face API"
+    if citation_total:
+        sources += ", paper citations from Semantic Scholar (all versions of a paper combined, refreshed monthly)"
     stars_note = (
         f"Some {' and '.join(missing)} unavailable at build time ({now:%d %B %Y})."
         if missing
@@ -371,6 +417,8 @@ def main() -> int:
         download_recent=f"{download_recent:,}" if download_recent else "",
         hf_total=f"{hf_total:,}" if hf_total else "",
         hf_recent=f"{hf_recent:,}" if hf_total else "",
+        citation_total=f"{citation_total:,}" if citation_total else "",
+        cited_papers=len(cited),
         stat_rows=stat_rows,
         # "</" is escaped so the JSON cannot close the surrounding <script> element.
         chart_json=json.dumps(charts, separators=(",", ":")).replace("</", "<\\/"),
