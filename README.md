@@ -13,7 +13,7 @@ Paper citation counts are not fetched here. The build reads them from the public
 [`stats.json`](https://nx-ai.github.io/linktree/stats.json), which the
 [linktree](https://github.com/NX-AI/linktree) refreshes monthly from Semantic Scholar with all
 versions of a paper combined. A project shows the count of the first arXiv link of type `paper`
-in its `links`, from 5 citations up. That paper must also be listed on the linktree to get a
+in its `links`, from the first citation. That paper must also be listed on the linktree to get a
 count. Projects that share a paper show the same count, and the statistics total counts each
 paper once.
 
