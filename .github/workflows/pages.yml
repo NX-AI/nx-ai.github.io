@@ -35,6 +35,10 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
+        # onnxruntime-node would download CUDA 12 binaries from NuGet on linux/x64; the search
+        # build runs on CPU (bundled binaries), so skip that download (it timed out on 2026-12-10).
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
       - uses: actions/cache@v6
         with:
           path: .hf-cache
